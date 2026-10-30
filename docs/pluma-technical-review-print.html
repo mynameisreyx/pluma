@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pluma Technical Review</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --text: #1f2937;
+        --muted: #4b5563;
+        --border: #d1d5db;
+        --heading: #111827;
+        --accent: #1f4e79;
+      }
+
+      @page {
+        size: A4;
+        margin: 18mm;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Arial, Helvetica, sans-serif;
+        line-height: 1.6;
+      }
+
+      body {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 24px 20px 40px;
+      }
+
+      h1, h2, h3 {
+        color: var(--heading);
+        margin-top: 1.5em;
+        margin-bottom: 0.5em;
+      }
+
+      h1 {
+        font-size: 30px;
+        border-bottom: 2px solid var(--border);
+        padding-bottom: 10px;
+        margin-top: 0;
+      }
+
+      h2 {
+        font-size: 23px;
+        margin-top: 1.8em;
+      }
+
+      h3 {
+        font-size: 18px;
+      }
+
+      p, li {
+        font-size: 14px;
+        color: var(--text);
+      }
+
+      ul, ol {
+        padding-left: 1.5em;
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: 12px;
+        margin-bottom: 20px;
+      }
+
+      .section {
+        page-break-inside: avoid;
+      }
+
+      .small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .strong {
+        font-weight: 700;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 14px 0;
+        font-size: 13px;
+      }
+
+      th, td {
+        border: 1px solid var(--border);
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: #f3f4f6;
+      }
+
+      @media print {
+        body {
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Technical Review and Architecture Document: pluma</h1>
+    <div class="meta">Prepared from direct repository inspection and configuration review.</div>
+
+    <div class="section">
+      <h2>1. Executive Summary</h2>
+      <p>Pluma is a TypeScript-based multi-site CMS and content management application built as a React + Vite single-page application, with Supabase/PostgreSQL serving as the backend and persistence layer. The repository is primarily TypeScript (86%), with PL/pgSQL schema work covering the data model and security layer (11.4%), which aligns with a frontend + database architecture.</p>
+      <p>The project appears to be designed for managing multiple branded sites from one admin experience, each with its own content types, media library, menu, plugins, team membership, and public-facing site theme. It uses Supabase auth and row-level security (RLS) extensively, which indicates a strong emphasis on tenant isolation and secure access control.</p>
+    </div>
+
+    <div class="section">
+      <h2>2. Stack and Technology Composition</h2>
+      <p><span class="strong">Frontend:</span></p>
+      <ul>
+        <li>React 18</li>
+        <li>TypeScript</li>
+        <li>Vite</li>
+        <li>React Router</li>
+        <li>Tailwind CSS</li>
+        <li>Lucide React icons</li>
+      </ul>
+      <p><span class="strong">Backend and data:</span></p>
+      <ul>
+        <li>Supabase JavaScript client</li>
+        <li>PostgreSQL via Supabase migrations</li>
+        <li>Row-level security policies and SQL functions</li>
+      </ul>
+      <p><span class="strong">Supporting tooling:</span></p>
+      <ul>
+        <li>ESLint</li>
+        <li>TypeScript compiler</li>
+        <li>Vite build pipeline</li>
+        <li>Tailwind/PostCSS</li>
+      </ul>
+      <p>Evidence from the repository configuration shows the app is structured as a Vite React TypeScript project, with Supabase integration and a schema-first backend design.</p>
+    </div>
+
+    <div class="section">
+      <h2>3. Repository Structure and High-Level Organization</h2>
+      <p><span class="strong">Top-level repository layout:</span></p>
+      <ul>
+        <li><span class="strong">src/</span> — application source</li>
+        <li><span class="strong">supabase/</span> — database schema and migrations</li>
+        <li><span class="strong">docs/</span> — user guidance and operational docs</li>
+        <li><span class="strong">index.html</span> and Vite config — app bootstrap and build setup</li>
+        <li><span class="strong">package.json</span> — scripts and dependency manifest</li>
+      </ul>
+      <p>Core source areas include:</p>
+      <ul>
+        <li><span class="strong">src/App.tsx</span> — application router and protected route composition</li>
+        <li><span class="strong">src/context/AuthContext.tsx</span> — authentication and active site selection</li>
+        <li><span class="strong">src/pages/</span> — route-level screens such as dashboard, media, settings, plugins, onboarding, content editor, menu, and team</li>
+        <li><span class="strong">src/components/</span> — layout, public site rendering, UI primitives, and routing guards</li>
+        <li><span class="strong">src/lib/</span> — API wrappers and reusable logic</li>
+        <li><span class="strong">src/types/</span> — data/domain types</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>4. Architectural Overview</h2>
+      <p>The application follows a classic SPA architecture:</p>
+      <ul>
+        <li>BrowserRouter is used in <span class="strong">src/App.tsx</span></li>
+        <li>Protected admin routes are wrapped by <span class="strong">RequireAuth</span></li>
+        <li><span class="strong">AuthProvider</span> manages session state, site membership discovery, active site selection, and sign-out</li>
+        <li>The app chooses between onboarding and the main dashboard based on whether the user has any site memberships</li>
+      </ul>
+      <p>Routing model:</p>
+      <ul>
+        <li>Public routes: <span class="strong">/s/:siteId</span>, <span class="strong">/s/:siteId/:typeSlug</span>, <span class="strong">/s/:siteId/:typeSlug/:slug</span></li>
+        <li>Auth routes: <span class="strong">/login</span></li>
+        <li>Admin routes: dashboard, content, content types, media, menu, team, settings, plugins, onboarding</li>
+      </ul>
+      <p>This indicates a dual-mode application: an admin CMS interface and a public rendering interface for each site.</p>
+    </div>
+
+    <div class="section">
+      <h2>5. Data Model and CMS Design</h2>
+      <p>The database schema in <span class="strong">supabase/migrations/20261027152231_001_cms_core_schema.sql</span> models a multi-tenant CMS with a clear domain-driven structure.</p>
+      <p>Main tables:</p>
+      <ul>
+        <li>sites</li>
+        <li>site_members</li>
+        <li>content_types</li>
+        <li>content_items</li>
+        <li>content_revisions</li>
+        <li>media_files</li>
+        <li>media_folders</li>
+        <li>menu_items</li>
+        <li>plugin_definitions</li>
+        <li>plugins</li>
+        <li>site_settings</li>
+        <li>plugin_automation_logs</li>
+        <li>public_api_keys</li>
+      </ul>
+      <p>Important design characteristics:</p>
+      <ul>
+        <li>Every record is scoped by <span class="strong">site_id</span></li>
+        <li>Multi-site memberships are stored in <span class="strong">site_members</span></li>
+        <li>Role model is <span class="strong">admin | editor | author</span></li>
+        <li>RLS is enabled on every major table</li>
+        <li>Database helper functions automate setup and defaults</li>
+        <li>Public-facing data is exposed via views such as <span class="strong">public_content</span>, <span class="strong">public_sites</span>, and <span class="strong">public_menu_items</span></li>
+      </ul>
+      <p>This is a strong signal that the product is designed as a SaaS-style CMS platform rather than a simple website template.</p>
+    </div>
+
+    <div class="section">
+      <h2>6. Security Model</h2>
+      <p>Security is a major architectural component. The schema explicitly includes:</p>
+      <ul>
+        <li>Row-level security policies on all core tables</li>
+        <li>Role-based access through <span class="strong">site_members</span></li>
+        <li>Restricted column-level grants</li>
+        <li>SECURITY DEFINER functions for privileged operations</li>
+        <li>Public read views for site content</li>
+      </ul>
+      <p>This is a thoughtful design that reduces exposure of internal tables while enabling public site rendering.</p>
+    </div>
+
+    <div class="section">
+      <h2>7. Public Site and Rendering Architecture</h2>
+      <p>The project includes a public site route and API accessors for public data:</p>
+      <ul>
+        <li><span class="strong">src/components/public/PublicSiteRoute.tsx</span> handles public viewing</li>
+        <li><span class="strong">src/lib/public-api.ts</span> contains queries for public sites, menu items, and content</li>
+      </ul>
+      <p>The public model includes:</p>
+      <ul>
+        <li>site metadata</li>
+        <li>navigation</li>
+        <li>homepage sections</li>
+        <li>content items</li>
+        <li>theme configuration</li>
+      </ul>
+      <p>This suggests the app supports dynamic site rendering with content and theme data retrieved from the database rather than static files.</p>
+    </div>
+
+    <div class="section">
+      <h2>8. Template and Theme System</h2>
+      <p>The repository includes a strong template feature described in <span class="strong">docs/template-creation-guide.md</span> and implemented in <span class="strong">src/lib/templates.ts</span>.</p>
+      <p>Theme system fields include:</p>
+      <ul>
+        <li>primaryColor</li>
+        <li>secondaryColor</li>
+        <li>accentColor</li>
+        <li>backgroundColor</li>
+        <li>textColor</li>
+        <li>headingFont</li>
+        <li>bodyFont</li>
+        <li>headerStyle</li>
+        <li>footerText</li>
+        <li>rounded</li>
+        <li>spacing</li>
+        <li>customCss</li>
+      </ul>
+      <p>This indicates a premium CMS/editor style system where each site can adopt a reusable theme and later customize it.</p>
+    </div>
+
+    <div class="section">
+      <h2>9. Functional Scope</h2>
+      <p>From the pages and database schema, Pluma appears to support:</p>
+      <ul>
+        <li>multi-site onboarding</li>
+        <li>content types with custom field definitions</li>
+        <li>content creation and editing</li>
+        <li>rich-text/article content and SEO fields</li>
+        <li>media library and folder organization</li>
+        <li>menu setup and navigation management</li>
+        <li>team roles and permissions</li>
+        <li>settings and site customization</li>
+        <li>plugin infrastructure for site automation</li>
+        <li>public site theme and navigation rendering</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>10. Runtime and Setup Requirements</h2>
+      <p>The app requires Supabase configuration:</p>
+      <ul>
+        <li>VITE_SUPABASE_URL</li>
+        <li>VITE_SUPABASE_ANON_KEY</li>
+      </ul>
+      <p>Recommended local run flow:</p>
+      <ul>
+        <li>npm install</li>
+        <li>configure Supabase environment variables</li>
+        <li>start the Vite app</li>
+        <li>apply database migrations</li>
+      </ul>
+      <p>Likely commands:</p>
+      <ul>
+        <li>npm run dev</li>
+        <li>npm run build</li>
+        <li>npm run typecheck</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>11. Observations and Review Findings</h2>
+      <p><span class="strong">Strengths</span></p>
+      <ul>
+        <li>Clear multi-tenant database design</li>
+        <li>Strong RLS and security posture</li>
+        <li>Modular front-end route and page structure</li>
+        <li>Good separation between admin and public site rendering</li>
+        <li>Thoughtful theming/template system</li>
+      </ul>
+      <p><span class="strong">Issues / risks</span></p>
+      <ul>
+        <li>No README found in the repo root, which makes onboarding less discoverable</li>
+        <li>Docs exist, but a top-level overview and quick start would help</li>
+        <li>No obvious automated test suite was identified</li>
+        <li>Strong dependency on Supabase and migration sync increases deployment risk</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>12. Conclusion</h2>
+      <p>Pluma is a multi-site content management platform implemented as a React + TypeScript frontend on top of a Supabase-backed PostgreSQL data model. The architecture is intentionally structured around tenant isolation, site membership, content modeling, and public site delivery. The repository is not just a single app—it is a CMS platform with admin tooling, public site render routes, theme/template management, and data-level security enforcement.</p>
+      <p>The architecture is coherent and production-oriented, with strong evidence of mature engineering decisions, especially in the database layer. The main gap is a concise root-level README and stronger test coverage to support long-term operations and scaling.</p>
+    </div>
+
+    <div class="section">
+      <h2>13. Recommended Follow-up Questions</h2>
+      <ul>
+        <li>How are public sites deployed or hosted outside the admin app?</li>
+        <li>What is the planned plugin framework lifecycle for plugin_definitions and plugins?</li>
+        <li>Which data model changes are expected as the CMS grows beyond the current content-type approach?</li>
+        <li>Are there existing tests for security, publishing, or content-type validation?</li>
+        <li>What is the intended long-term auth and team governance model for multi-site admin users?</li>
+      </ul>
+    </div>
+  </body>
+</html>
